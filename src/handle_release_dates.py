@@ -63,7 +63,7 @@ def choose_release(statements):
 def split_for_year(year):
     if year == "":
         return "review"
-    if 2016 <= year <= 2023:
+    if 2000 <= year <= 2023:
         return "train"
     if year == 2024:
         return "validation"

@@ -1,3 +1,12 @@
+> **Expansion update (November 28, 2026):** Collection now covers IMDb years 2000-2025.
+> Training: 2000-2023; validation: 2024; testing: 2025.
+> Run `python src/collect_data_imdb.py --all-eligible` to select all eligible US movies,
+> then `python src/add_wikidata_to_imdb.py` and `python src/filter_movies.py`.
+> Without `--all-eligible`, the collector still samples up to 10,000 movies.
+> The 10,000-movie counts below describe the previous 2016-2025 collection;
+> they are historical, not verified counts for the expanded collection.
+> No data files are currently present in this checkout. Fresh downloads have newer ratings.
+
 # Data access and reproduction
 
 Data files stay local and are not committed. Teammates must obtain source data

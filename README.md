@@ -1,4 +1,13 @@
-﻿# Movie rating prediction
+> **Expansion update (November 28, 2026):** Collection now covers IMDb years 2000-2025.
+> Training: 2000-2023; validation: 2024; testing: 2025.
+> Run `python src/collect_data_imdb.py --all-eligible` to select all eligible US movies,
+> then `python src/add_wikidata_to_imdb.py` and `python src/filter_movies.py`.
+> Without `--all-eligible`, the collector still samples up to 10,000 movies.
+> The 10,000-movie counts below describe the previous 2016-2025 collection;
+> they are historical, not verified counts for the expanded collection.
+> No data files are currently present in this checkout. Fresh downloads have newer ratings.
+
+ï»¿# Movie rating prediction
 
 ## Course repository
 
@@ -223,3 +232,42 @@ No IMDb scraping, TMDB, Kaggle, or Hugging Face data is used.
 Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
 That is IMDb's requested attribution wording, not a claim of a separate agreement.
+
+
+## Wikidata lookup recovery
+
+HTTP 429 means the service is throttling requests. Do not run collectors in parallel.
+The request helper now prints attempts and countdown updates every 30 seconds.
+If the server requests more than 120 seconds, collection stops clearly instead
+of silently waiting. For query-service 429s the next allowed request time is saved
+in data/cache/wikidata_retry_after.json and checked on restart. Do not delete it
+to bypass the server delay. Completed IMDb downloads are reused.
+
+If the scripted query remains unavailable, after the requested pause open
+https://query.wikidata.org/ and paste the exact contents of
+`data/cache/us_registry.sparql`. Run it once and use Download > JSON to save
+SPARQL results (not CSV or a query definition). If the website is also blocked,
+wait for service recovery; this option cannot guarantee availability.
+Import the unmodified results with:
+
+```powershell
+python src/collect_data_imdb.py --all-eligible --registry-file "C:\path\to\query.json"
+```
+
+This preserves the same US country-of-origin query. Do not substitute a US release
+region or English-language filter. Then run enrichment and filtering as usual.
+The importer checks the JSON structure; it cannot prove a different query used
+US country-of-origin, so use only the supplied query's complete export.
+
+
+## IMDb-first collection while Wikidata is unavailable
+
+Run `python src/collect_imdb_candidates.py` to collect all rated worldwide movie
+and tvMovie candidates from 2000-2025, then add director IDs and principal
+actor/actress IDs from official IMDb downloads. This script makes no Wikidata
+requests. It reuses completed downloads and saves an initial CSV before fetching
+credits. The final files are `data/processed/imdb_candidates_worldwide.csv` and
+`imdb_candidates_worldwide_summary.json`. Check `credits_complete` in the summary
+before interpreting director/cast missingness. Every row has
+`us_eligibility=unconfirmed`; these are not the final US dataset. Existing
+US-only `movies.csv` is not overwritten. No missing-value row cleaning is done.

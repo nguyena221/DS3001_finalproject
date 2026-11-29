@@ -19,7 +19,7 @@ def exclusion_reason(row, us_only=False):
     if row.get("planned_split") == "review":
         return "Release year unresolved; held for review, not model-ready"
     if row.get("planned_split") == "outside_scope":
-        return "IMDb release year outside 2016–2025"
+        return "IMDb release year outside 2000–2025"
     if us_only:
         countries = json.loads(row.get("wikidata_countries", "[]"))
         if not countries:

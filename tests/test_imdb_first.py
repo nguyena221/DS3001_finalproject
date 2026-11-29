@@ -5,9 +5,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from collect_data_imdb import priority, allocate_quotas
 from filter_movies import exclusion_reason
+from handle_release_dates import split_for_year
 
 
 class ImdbFirstChecks(unittest.TestCase):
+    def test_expanded_year_boundaries(self):
+        for year, expected in [(1999,"outside_scope"),(2000,"train"),(2015,"train"),(2023,"train"),(2024,"validation"),(2025,"test"),(2026,"outside_scope")]:
+            self.assertEqual(split_for_year(year), expected)
+
     def test_total_quota_reallocates_short_year_without_inventing_records(self):
         self.assertEqual(allocate_quotas({2016: 10, 2017: 1, 2018: 10}, 9), {2016: 4, 2017: 1, 2018: 4})
         self.assertEqual(allocate_quotas({2016: 2, 2017: 1}, 10), {2016: 2, 2017: 1})
