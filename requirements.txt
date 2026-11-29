@@ -1,5 +1,4 @@
-# The collection script uses only Python's standard library.
-# Install these later when we begin exploring and modeling the data.
+# Collection uses Python's standard library; these packages support modeling and the notebook.
 pandas>=2.2,<4
 numpy>=1.26,<3
 scikit-learn>=1.5,<2

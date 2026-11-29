@@ -1,20 +1,19 @@
 """Collect worldwide IMDb candidates now; US eligibility remains unconfirmed.
 
-Does not call Wikidata or overwrite the US-only processed/movies.csv.
+Does not call Wikidata. Worldwide intermediate files stay in data/cache/.
 """
 import csv
 import json
 import time
 from collections import Counter, defaultdict
-from collect_data_imdb import download, scan
-from imdb_merge_helpers import ROOT, now, items, known
+from imdb_merge_helpers import ROOT, now, items, known, download, scan
 from handle_release_dates import split_for_year
 
 
 def main():
     snapshots = ROOT / "data/raw/imdb"
     snapshots.mkdir(parents=True, exist_ok=True)
-    output = ROOT / "data/processed"
+    output = ROOT / "data/cache"
     output.mkdir(parents=True, exist_ok=True)
     basics = download("title.basics", snapshots)
     ratings_path = download("title.ratings", snapshots)
