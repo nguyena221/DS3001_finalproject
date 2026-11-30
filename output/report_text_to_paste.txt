@@ -1,0 +1,78 @@
+PREDICTING IMDB RATINGS OF US MOVIES RELEASED FROM 2000 TO 2025
+Sritha Alluri, Anh Bach, Annie Nguyen
+Team 15, DS 3001
+
+COPYING INSTRUCTIONS
+Paste each section below into the matching field in final_report.docx. Preserve the instructor's page size, margins, columns, fonts and headings. Keep main content within five pages. The abstract is under 250 words. Insert the suggested figures only where they fit; references/appendix follow the template's rules. Review all wording as a team before submission. This file does not change the DOCX.
+
+ABSTRACT
+We studied whether movie characteristics can predict IMDb audience ratings for US-origin movies and TV movies released during 2000-2025. Official IMDb downloads supplied ratings, release year, runtime, genre, type and principal cast/director identifiers. Wikidata documented US country of origin, including co-productions. Cleaning left 28,023 movies. We trained on 2000-2023, tuned models with fold-local preprocessing and five-fold cross-validation, and compared them on 2024. Adding cast/director indicators reduced Ridge validation MAE from 0.836 to 0.789 rating points. Basic Random Forest achieved the lowest validation MAE, 0.766, although its paired bootstrap difference from Ridge with people included zero. We selected the simpler forest, froze its settings, refitted on 2000-2024 and evaluated 826 movies from 2025 once. Final MAE was 0.732 versus 1.065 for the fitting-set mean baseline, a 31.3% reduction. The forest MAE's fixed-model bootstrap interval was approximately 0.687-0.776. Results support useful later-year prediction within the documented sample, not causal effects of cast or generalization to every US movie. Unequal voting histories, current rather than historical metadata, and country coverage constrain the claim.
+
+CODE
+https://github.com/nguyena221/DS3001_finalproject
+Main analysis: notebook.ipynb. Fold-local transformer: src/movie_features.py. Frozen test protocol and guarded evaluation: src/final_evaluation.py. README.md documents the workflow. Local executed notebook: data/cache/notebook_verified.ipynb.
+
+DATASETS
+Official sources: https://data.imdb.com/non-commercial-datasets/ and https://www.wikidata.org/. Model input: data/processed/movies_clean.csv. Data records are Git-ignored and not publicly redistributed. Teammates or graders need an authorized local input copy or source downloads under applicable terms. The README explains collection, saved US-country matching and dependencies. Source snapshots were acquired in November 2026; later downloads may change records and ratings.
+
+1. INTRODUCTION
+Our question is whether release year, runtime, genre, movie/TV-movie type, and principal cast/director information can predict a later movie's IMDb average audience rating. We focus on rated US-origin titles released in 2000-2025, including co-productions, and predict a numeric rating rather than financial success. We compare against predicting the historical mean and test whether people features add value beyond basic movie characteristics. A second objective is to compare a regularized linear model with a nonlinear ensemble. These are predictive and associational claims. We do not estimate whether hiring an actor or changing a genre causes a higher rating.
+
+2. DATA
+IMDb's original downloadable basics, ratings, crew and principal-credit files supplied the target and candidate features (IMDb, n.d.). We kept title types movie and tvMovie, excluding shorts, series, episodes, video releases and other types as a scope decision. An IMDb title region is not production country. Instead, the US rule required a unique Wikidata record whose P495 country-of-origin statements included United States Q30 (Wikidata contributors, n.d.). US co-productions qualify. A missing match does not prove a title is non-US.
+
+We collected 245,712 rated worldwide candidates from 2000-2025. Country matching retained 28,391 US-confirmed candidates and excluded 12 ambiguous links. Cleaning removed 346 missing/invalid runtime records, then 22 additional empty-genre records, leaving 28,023 unique titles. Missing cast/director lists were retained. Other duplicate, scope, year and rating checks removed no additional rows. Removal counts are sequential, so overlapping problems are counted only once.
+
+Training contained 26,180 movies from 2000-2023; 2024 validation contained 1,017; 2025 test contained 826. The training median rating was 6.0 and median runtime 92 minutes. Runtime's overall rating correlation was 0.095 but differed by length range: about -0.253 below 90 minutes and 0.225 at or above 90 minutes. This motivated testing nonlinear relationships. Genre rating distributions overlapped and movies could have several genres. Extreme runtimes were retained rather than automatically treated as errors; their source validity remains a limitation.
+
+Budget was investigated using omdb.org's official exports (omdb contributors, n.d.). Only 2,420 cleaned movies had positive raw values (8.64%), with just 73 in validation. Currency was not established from the export. We excluded budget instead of discarding most movies or treating missing amounts as zero. Language and release month were also excluded. Vote count was retained for reliability diagnostics, not prediction, because votes accrue after release. No vote-count threshold or adult-content filter was applied.
+
+Suggested Figure 1: training runtime/rating plot, data/processed/figures/cell_20_0.png. Caption: Runtime and IMDb rating among training movies. The plot omits runtimes over 240 minutes for visibility only; modeling retains them. Binned counts are descriptive associations.
+
+3. METHODS
+The baseline predicts the mean training rating. Basic predictors are release year, runtime, genre indicators and movie type. Multi-value lists become yes/no columns without duplicating movie rows. Year and runtime are standardized. For extended models, actors/directors appearing in at least five fitting movies receive dedicated indicators. Rare/unseen people use an other indicator; empty lists have missing indicators. IMDb identifiers act as category labels, not numerical rankings. Titles, movie IDs, target rating and vote count are not predictors.
+
+Ridge regression regularizes coefficients, which is useful for thousands of sparse people columns. Random Forest averages bootstrap-trained trees and can represent nonlinearities/interactions. Our implementations use scikit-learn (scikit-learn developers, n.d.). We used 100 trees. Basic forest tuning compared max_features in {0.5, 1.0} and min_samples_leaf in {5, 10}. For computational practicality, the people forest used square-root feature subsampling and leaf sizes {5, 10}. The different grids limit conclusions about the best possible forest with people.
+
+4. EVALUATION
+Within 2000-2023, five shuffled folds (seed 3001) selected hyperparameters by mean absolute error (MAE). Ridge alpha ranged from 0.01 to 10,000. Crucially, each cross-validation pipeline fitted numeric scaling, genre vocabulary and frequent-person categories within that fold's training portion. Held-out folds did not define preprocessing. Shuffled CV mixes historical years, so it is not itself a future-year estimate. All tuned models were compared on identical 2024 validation rows using MAE and root mean squared error (RMSE).
+
+We used 2,000 paired movie-row bootstrap resamples of validation predictions to estimate percentile intervals for MAE differences. These condition on already-trained models. Basic forest had the lowest validation MAE, but its difference from Ridge with people had an interval of roughly [-0.048, 0.0004], including zero. We selected basic forest using its point estimate and simpler features without claiming a clearly separated winner.
+
+Before calculating 2025 errors, we saved a frozen protocol: 100 trees, max_features=0.5, min_samples_leaf=10, seed 3001, and basic features only. We refitted preprocessing and model on 27,197 movies from 2000-2024. The final baseline used those same fitting rows' mean. We evaluated 826 movies from 2025 once and made no test-driven parameter changes. The guarded script reuses saved results on later runs.
+
+5. RESULTS
+2024 validation results (MAE; RMSE):
+Training mean: 1.107; 1.369.
+Basic Ridge: 0.836; 1.067.
+Ridge with cast/directors: 0.789; 1.014.
+Basic Random Forest: 0.766; 0.998.
+Random Forest with cast/directors, limited grid: 0.842; 1.071.
+
+People improved Ridge by 0.046 MAE, with paired bootstrap interval approximately [-0.066, -0.026]. The tested people forest was worse than basic forest, but its restricted/different tuning grid prevents a universal claim against people features. Separate actor-versus-director effects were not isolated.
+
+On the final 2025 test, selected forest MAE was 0.73175 and RMSE 0.97147. The refitted mean baseline had MAE 1.06546 and RMSE 1.31847. Relative MAE reduction was 31.3%. Forest MAE's fixed-model 95% percentile interval was [0.687, 0.776]; the paired forest-minus-baseline MAE interval was [-0.384, -0.284]. Thus the held-out evidence supports better prediction than the mean within this test cohort. Validation/test scores reflect different years and fitting populations, so their difference is not a controlled measure of improvement.
+
+Suggested Figure 2: data/processed/figures/cell_46_0.png. Caption: MAE on the same 1,017 validation movies. Error bars are fixed-model 95% movie-row bootstrap intervals. Models are selected using validation evidence, not this chart's test outcomes.
+
+Suggested Figure 3: data/processed/figures/final_test_mae.png. Caption: One-time 2025 test MAE for the selected forest and combined-fitting-set mean baseline, n=826. Error bars are fixed-model 95% percentile bootstrap intervals, not training-uncertainty intervals.
+
+6. DISCUSSION AND LIMITATIONS
+Movie characteristics gave useful later-year predictions in this documented sample. The selected forest reduced test MAE by about one third relative to predicting the mean, while still missing ratings by roughly 0.73 points on average. People helped Ridge, but were not necessary for the selected final model. This does not show that people are unimportant or estimate causal effects.
+
+Generalization is bounded by Wikidata country coverage, having an IMDb rating, accepted movie types, and runtime/genre completeness. Ratings are current snapshots with unequal voting histories rather than ratings observed a fixed interval after release. Current credits, genre and runtime are not verified historical pre-release snapshots. Long or unusual runtimes still merit source checking. Related movies share people/franchises, while our bootstrap treats movie rows as independent and does not include retraining or source-update uncertainty. Older training years may differ from future releases. Budget's limited coverage and unresolved units precluded a defensible main-model feature. Better historical metadata, consistent rating horizons and further controlled feature comparisons are reasonable future work; no additional model selection should use the held-out 2025 outcomes.
+
+AI USAGE DISCLOSURE
+We used OpenAI Codex as a coding and writing assistant for collection/cleaning scripts, feature encoding, code tests, leakage review, notebook execution/debugging, documentation, and drafting report text. The exact underlying model version was not independently recorded. Checks included synthetic tests, training-only vocabulary/scaling tests, notebook execution, verification against exported summaries and a saved frozen final-test protocol. The team should review and understand the final analysis and add any additional AI tools/prompts used by members. AI-generated draft numbers were not treated as evidence until reproduced. Example requests included adding cast/directors, reviewing the scripts, updating documentation, and finalizing the model before a one-time 2025 evaluation.
+
+REFERENCES
+IMDb. (n.d.). IMDb non-commercial datasets. https://data.imdb.com/non-commercial-datasets/ . Source files and provenance saved locally, acquired November 2026.
+Wikidata contributors. (n.d.). Wikidata and Wikidata licensing. https://www.wikidata.org/ ; https://www.wikidata.org/wiki/Wikidata:Licensing . P495 country-of-origin statements and P345 IMDb links, cached query results.
+omdb contributors. (n.d.). Data download; movie facts; copyright. https://www.omdb.org/en/us/content/Help:DataDownload ; https://www.omdb.org/en/us/content/Help:LayoutMovieFacts ; https://www.omdb.org/en/us/content/Copyright . Budget audit only. CC BY 2.0 Germany attribution and source version-history requirements apply to its data.
+scikit-learn developers. (n.d.). User guide. https://scikit-learn.org/stable/user_guide.html . Installed version 1.9.1; full environment versions recorded in notebook_verification.json.
+
+OPTIONAL APPENDIX
+Technical evidence is in the reproducible notebook and local summaries: original cleaning counts, corrected validation metrics, paired bootstrap differences, final_protocol.json, final_test_results.json, and notebook_verification.json. The public notebook intentionally has no data-bearing outputs; an executed local copy and plots are kept in the Git-ignored data folder. Follow source permissions for data access/sharing.
+
+BEFORE SUBMISSION
+Review team names and AI disclosure. Paste into the original template without changing its formatting. Check the five-page main-content limit after adding figures. Verify every displayed number against the saved result files. Ensure the team can explain why the chronological split and baseline are appropriate. Do not describe cross-validation, validation and final-test numbers as interchangeable.
