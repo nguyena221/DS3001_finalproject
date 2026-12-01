@@ -46,9 +46,17 @@ rerunning on cleaned data reports zero new removals, not the original 368.
 ## Features, splits and results
 
 Basic predictors: **year, runtime, genre and movie/TV-movie type**. The extended
-model adds yes/no indicators for actors/directors appearing in at least five
-training movies. Rare/unseen people and missing credits have separate indicators.
-People vocabulary, encoded columns and numeric scaling are learned from training only.
+model adds yes/no indicators for actors/directors appearing in **at least five
+training movies**. In the full **2000-2023 training set**, this gives **8,267
+principal actors/actresses and 967 directors** with individual indicators. These
+counts describe people represented as features, not movies or the full cast of
+each movie. People below the cutoff or unseen in training use an other indicator
+for their credit type; empty credit lists use a separate missing indicator.
+
+During cross-validation, the five-movie cutoff and people vocabulary are learned
+again using only each fold's training rows, so fold counts can differ. Encoded
+columns and numeric scaling are also learned from fitting rows only. The selected
+**final basic Random Forest does not use cast or director features**.
 Rating is the target. Vote count, title and matching IDs are not predictors.
 
 | Group | IMDb years | Movies |
@@ -122,7 +130,7 @@ the forest comparison is also affected by different tuning grids. Graphs are in
 **2025 final test completed:** the selected forest was refitted on 2000-2024.
 See the final-test section below; these are distinct from validation results.
 
-The report DOCX is intentionally untouched at the user's request.
+The root report DOCX is the original template; `final_report.pdf` is the completed report export.
 `output/report_text_to_paste.txt` contains section-by-section prose to review and
 paste into that template, preserving its formatting and five-page main-content
 limit.
@@ -177,7 +185,8 @@ frozen evaluation once. Final figures are in data/processed/figures/.
 | data/processed/ | Cleaned input, US candidates and their summaries, plus the small budget findings. All are Git-ignored. |
 | data/README.md | Short data-access guide. |
 | notebook.ipynb | Analysis source with EDA, fold-local CV pipelines, Ridge/Forest searches, validation and bootstrap intervals; public copy stays output-free. |
-| final_report.docx | Untouched report template; user will paste reviewed prose manually. Preserve required formatting and five-page main-content limit. |
+| final_report.docx | Original course report template. |
+| final_report.pdf | Completed report export, including results, figures and references. |
 | output/ | Report text for the user to review and paste manually. |
 | requirements.txt | Analysis/modeling packages to install. |
 | .gitignore | Keeps data, caches, secrets and local environments out of Git. |
